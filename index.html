@@ -238,10 +238,13 @@ table.week-table tbody td.week-label-col{background:var(--color-background-secon
 <div class="modal-bg" id="modalCadBg" style="display:none">
   <div class="modal">
     <h2>Aplicar cadencia OG 27/2023</h2>
-    <label>Empleado</label><select id="cad-emp"></select>
-    <label>Cadencia</label><select id="cad-seq"></select>
+    <label>Empleado</label>
+    <select id="cad-emp"></select>
+    <label>Cadencia</label>
+    <select id="cad-seq"></select>
     <div class="cad-preview" id="cad-preview"></div>
-    <label>Día de inicio</label><input type="date" id="cad-start">
+    <label>Día de inicio (AAAA-MM-DD)</label>
+    <input type="text" id="cad-start" placeholder="2026-02-01">
     <div class="modal-btns">
       <button id="btnCadCancel">Cancelar</button>
       <button class="primary" id="btnCadAplicar">Aplicar</button>
