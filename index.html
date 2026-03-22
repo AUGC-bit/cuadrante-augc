@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="AUGC Canarias">
+<meta name="theme-color" content="#1a5c8a">
+<link rel="manifest" href="data:application/json,%7B%22name%22%3A%22Cuadrante%20Servicio%20AUGC%20Canarias%22%2C%22short_name%22%3A%22AUGC%20Canarias%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22landscape%22%2C%22background_color%22%3A%22%231a5c8a%22%2C%22theme_color%22%3A%22%231a5c8a%22%7D">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans,sans-serif);font-size:13px;color:var(--color-text-primary,#1a1a1a);background:var(--color-background-tertiary,#f5f5f3);min-height:100vh;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.app{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.topbar{background:var(--color-background-primary);border-bottom:0.5px solid var(--color-border-tertiary);padding:8px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-shrink:0}
+.topbar h1{font-size:15px;font-weight:500}
+.nav-btn{background:none;border:0.5px solid var(--color-border-secondary);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:13px;color:var(--color-text-primary)}
+.nav-btn:hover{background:var(--color-background-secondary)}
+.month-label{font-weight:500;font-size:13px;min-width:200px;text-align:center}
+.stats-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.stat-pill{font-size:11px;padding:3px 7px;border-radius:20px;white-space:nowrap}
+.stat-pill.ok{background:#eaf3de;color:#3b6d11}
+.stat-pill.warn{background:#faeeda;color:#854f0b}
+.tbtn{padding:4px 10px;border-radius:6px;border:0.5px solid var(--color-border-secondary);background:none;cursor:pointer;font-size:12px;color:var(--color-text-primary);white-space:nowrap}
+.tbtn:hover{background:var(--color-background-secondary)}
+.view-toggle{display:flex;border:0.5px solid var(--color-border-secondary);border-radius:6px;overflow:hidden}
+.view-toggle button{padding:4px 10px;border:none;background:none;cursor:pointer;font-size:12px;color:var(--color-text-primary)}
+.view-toggle button.active{background:var(--color-text-primary);color:var(--color-background-primary)}
+.grid-wrap{flex:1;overflow:auto;padding:10px}
+/* Turnos */
+.t-M{background:#e6f1fb;color:#0c447c}.t-T{background:#eaf3de;color:#3b6d11}
+.t-N{background:#e1f5ee;color:#085041}.t-S{background:#f1efe8;color:#5f5e5a}
+.t-L{background:#f1efe8;color:#5f5e5a}.t-DS{background:#faeeda;color:#854f0b}
+.t-DF{background:#faeeda;color:#854f0b}.t-DSG{background:#faeeda;color:#854f0b}
+.t-VAC{background:#eeedfe;color:#3c3489}.t-VAC_FS{background:#d8d4f5;color:#7a72bb;font-style:italic}
+.t-AP{background:#dbeafe;color:#1e40af}
+.t-BM{background:#fcebeb;color:#a32d2d}.t-IND{background:#fef2f2;color:#c0392b}
+.t-CS{background:#fbeaf0;color:#993556}.t-PN{background:#fef3c7;color:#92400e}
+.t-PSS{background:#fef3c7;color:#92400e}.t-DA{background:#faeeda;color:#854f0b}
+.t-DC{background:#faeeda;color:#854f0b}.t-LIC{background:#eeedfe;color:#3c3489}
+.t-OP{background:#f1efe8;color:#444441}.t-empty{background:transparent}
+/* Grid grupal */
+table.grid{border-collapse:collapse;width:max-content;min-width:100%}
+table.grid th,table.grid td{border:0.5px solid var(--color-border-tertiary);padding:0;text-align:center}
+table.grid thead th{background:var(--color-background-primary);position:sticky;top:0;z-index:10;padding:5px 3px;font-weight:500;font-size:11px;min-width:36px}
+table.grid thead th.emp-col{min-width:175px;text-align:left;padding-left:10px;position:sticky;left:0;z-index:11;background:var(--color-background-primary)}
+table.grid tbody td.emp-col{background:var(--color-background-primary);position:sticky;left:0;z-index:5;padding:3px 8px;text-align:left;white-space:nowrap;cursor:pointer}
+table.grid tbody td.emp-col:hover .emp-name{text-decoration:underline}
+.emp-name{font-weight:500;font-size:12px}
+.emp-hrs{font-size:10px}
+.emp-hrs.ok{color:#3b6d11}.emp-hrs.warn{color:#854f0b}.emp-hrs.bad{color:#a32d2d}
+.emp-escala{font-size:9px;color:#185fa5;background:#e6f1fb;border-radius:3px;padding:1px 4px;display:inline-block;cursor:pointer}
+.emp-reg{font-size:9px;color:#444;background:#f0f0ee;border-radius:3px;padding:1px 4px;display:inline-block;cursor:pointer}
+.vac-mini{font-size:9px;display:flex;gap:5px;margin-top:2px;flex-wrap:wrap}
+.vac-mini span{padding:1px 5px;border-radius:3px}
+.vm-vac{background:#eeedfe;color:#3c3489}.vm-ap{background:#dbeafe;color:#1e40af}.vm-over{background:#fcebeb !important;color:#a32d2d !important}
+.cell{width:36px;height:36px;cursor:pointer;transition:filter .1s}
+.cell:hover{filter:brightness(.9)}
+.cell-inner{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500}
+.th-day{font-size:10px;color:var(--color-text-secondary)}
+.th-num{font-size:12px}
+.col-sat,.col-sun{background:rgba(0,0,0,.03)}
+.col-thu{background:rgba(55,138,221,.06)}
+.col-fest{background:rgba(226,75,74,.07)}
+.hrs-col{min-width:76px;background:var(--color-background-primary);position:sticky;right:0;z-index:5}
+.hrs-bar{height:5px;border-radius:3px;margin:2px auto;max-width:64px;background:var(--color-border-tertiary)}
+.hrs-fill{height:100%;border-radius:3px}
+/* Vista individual */
+.ind-wrap{max-width:920px;margin:0 auto}
+.ind-header{background:var(--color-background-primary);border-radius:10px;border:0.5px solid var(--color-border-tertiary);padding:14px 18px;margin-bottom:10px}
+.ind-header-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.ind-name{font-size:18px;font-weight:500}
+.ind-rol{font-size:13px;color:var(--color-text-secondary)}
+.ind-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ind-stat{background:var(--color-background-secondary);border-radius:7px;padding:8px 10px}
+.ind-stat-label{font-size:10px;color:var(--color-text-secondary);margin-bottom:2px}
+.ind-stat-val{font-size:15px;font-weight:500}
+.ind-emp-sel{border:0.5px solid var(--color-border-secondary);border-radius:6px;padding:5px 8px;font-size:13px;background:var(--color-background-primary);color:var(--color-text-primary);cursor:pointer}
+table.week-table{border-collapse:collapse;width:100%;margin-bottom:8px}
+table.week-table th,table.week-table td{border:0.5px solid var(--color-border-tertiary);text-align:center;padding:0}
+table.week-table thead th{background:var(--color-background-primary);font-weight:500;font-size:11px;padding:5px 4px;position:sticky;top:0;z-index:5}
+table.week-table thead th.week-label-col{min-width:82px;text-align:left;padding-left:8px;background:var(--color-background-primary);position:sticky;left:0;z-index:6}
+table.week-table tbody td.week-label-col{background:var(--color-background-secondary);position:sticky;left:0;z-index:4;padding:4px 8px;text-align:left;font-size:11px;white-space:nowrap;min-width:82px}
+.week-label-num{font-weight:500;font-size:12px}
+.week-label-dates{font-size:10px;color:var(--color-text-secondary)}
+.week-label-hrs{font-size:10px;margin-top:1px}
+.week-label-hrs.ok{color:#3b6d11}.week-label-hrs.warn{color:#854f0b}.week-label-hrs.bad{color:#a32d2d}
+.ind-cell{width:100%;min-height:56px;cursor:pointer;transition:filter .1s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.ind-cell:hover{filter:brightness(.9)}
+.ind-cell-code{font-size:12px;font-weight:500}
+.ind-cell-label{font-size:9px;line-height:1.2;text-align:center;padding:0 2px}
+.day-col{min-width:82px}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.legend-item{display:flex;align-items:center;gap:4px;font-size:11px}
+.legend-chip{width:16px;height:16px;border-radius:3px;flex-shrink:0}
+/* VAC/AP panel */
+.vac-panel{background:var(--color-background-primary);border-radius:10px;border:0.5px solid var(--color-border-tertiary);padding:14px 18px;margin-bottom:10px}
+.vac-panel h3{font-size:14px;font-weight:500;margin-bottom:10px}
+.vac-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:4px}
+.vac-block{border-radius:8px;padding:12px;border:0.5px solid var(--color-border-tertiary)}
+.vac-block-title{font-size:12px;font-weight:500;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between}
+.vac-credit-bar{height:7px;border-radius:4px;background:var(--color-background-secondary);margin:5px 0;overflow:hidden}
+.vac-credit-fill{height:100%;border-radius:4px;transition:width .3s}
+.vac-numbers{display:flex;justify-content:space-between;font-size:11px;color:var(--color-text-secondary);margin-bottom:4px}
+.vac-numbers strong{font-size:13px;font-weight:500}
+.vac-month-list{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+.vac-month-pill{font-size:10px;padding:2px 6px;border-radius:10px;background:var(--color-background-secondary);color:var(--color-text-secondary)}
+.vac-month-pill.has-vac{background:#eeedfe;color:#3c3489}
+.vac-month-pill.has-ap{background:#dbeafe;color:#1e40af}
+.vac-over{color:#a32d2d;font-size:11px;margin-top:4px;font-weight:500}
+.credit-edit{font-size:10px;padding:2px 7px;border-radius:4px;border:0.5px solid var(--color-border-secondary);background:none;cursor:pointer;color:var(--color-text-secondary)}
+.credit-edit:hover{background:var(--color-background-secondary)}
+.vac-info{font-size:10px;color:var(--color-text-secondary);margin-top:6px;line-height:1.5;padding:6px 8px;background:var(--color-background-secondary);border-radius:6px}
+/* BM info box */
+.bm-box{background:var(--color-background-primary);border-radius:10px;border:0.5px solid var(--color-border-tertiary);padding:12px 16px;margin-bottom:10px}
+.bm-box h4{font-size:13px;font-weight:500;margin-bottom:8px}
+.bm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bm-card{background:#fef2f2;border-radius:7px;padding:8px 10px}
+.bm-card-label{font-size:10px;color:#a32d2d;margin-bottom:2px}
+.bm-card-val{font-size:16px;font-weight:500;color:#a32d2d}
+.bm-card-sub{font-size:10px;color:#c0392b;margin-top:1px}
+/* Modales */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:flex;align-items:center;justify-content:center}
+.modal{background:#ffffff;border-radius:12px;padding:20px;width:380px;border:1px solid #d0d0d0;max-height:90vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.35);color:#111}
+.modal.wide{width:500px}
+.modal h2{font-size:15px;font-weight:600;margin-bottom:14px;color:#111}
+.modal label{font-size:12px;color:#444;display:block;margin-bottom:3px}
+.modal input,.modal select{width:100%;border:1px solid #bbb;border-radius:6px;padding:6px 8px;font-size:13px;background:#fff;color:#111;margin-bottom:10px}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.modal-btns button{padding:6px 14px;border-radius:6px;border:1px solid #bbb;background:#fff;cursor:pointer;font-size:13px;color:#111}
+.modal-btns button.primary{background:#111;color:#fff;border-color:transparent}
+.cad-preview{background:#f5f5f3;border-radius:6px;padding:8px 10px;font-size:12px;margin-bottom:12px;line-height:1.8}
+.cad-chip{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:4px;font-size:10px;font-weight:500;margin:1px}
+.resumen{background:#fff;border-radius:12px;padding:20px;width:500px;border:1px solid #d0d0d0;max-height:92vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.35);color:#111}
+.resumen h2{font-size:15px;font-weight:600;margin-bottom:3px;color:#111}
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.res-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.res-card{background:#f5f5f3;border-radius:8px;padding:10px 12px}
+.rc-label{font-size:11px;color:#666;margin-bottom:3px}
+.rc-val{font-size:20px;font-weight:500;color:#111}
+.rc-sub{font-size:10px;color:#888;margin-top:2px}
+.res-sep{height:0.5px;background:#e0e0e0;margin:10px 0}
+.res-row{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;color:#111}
+.res-row span:first-child{color:#666}
+.icres-box{background:#f5f5f3;border-radius:8px;padding:12px;margin-bottom:10px}
+.icres-title{font-size:11px;color:#666;margin-bottom:8px;font-weight:500}
+.icres-formula{font-size:11px;color:#666;margin-bottom:6px;font-family:monospace}
+.icres-row{display:flex;justify-content:space-between;font-size:12px;padding:2px 0;color:#111}
+.icres-total{font-size:14px;font-weight:500;padding-top:6px;margin-top:4px;border-top:0.5px solid #ddd;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;color:#111}
+.prod-box{border:1px solid #ddd;border-radius:8px;padding:12px;margin-bottom:10px}
+.prod-title{font-size:11px;color:#666;margin-bottom:6px;font-weight:500}
+.prod-amount{font-size:24px;font-weight:500;color:#3b6d11;margin-bottom:4px}
+.prod-detail{font-size:11px;color:#888}
+.escala-badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:10px;background:#e6f1fb;color:#0c447c;font-weight:500;margin-left:6px;cursor:pointer}
+.fest-list{max-height:260px;overflow-y:auto;margin-bottom:10px}
+.fest-item{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:0.5px solid #eee}
+.fest-item span{flex:1;font-size:12px;color:#111}
+.fest-item button{background:none;border:none;cursor:pointer;color:#999;font-size:14px}
+.fest-add{display:flex;gap:6px;align-items:flex-end}
+.fest-add input{margin-bottom:0;flex:1}
+.fest-limit{font-size:11px;padding:6px 10px;border-radius:6px;margin-bottom:8px}
+.fest-limit.ok{background:#eaf3de;color:#3b6d11}
+.fest-limit.warn{background:#faeeda;color:#854f0b}
+.fest-limit.bad{background:#fcebeb;color:#a32d2d}
+.popup{position:fixed;background:#fff;border:1px solid #ccc;border-radius:10px;z-index:100;width:210px;padding:6px;max-height:460px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,.2);display:none}
+.popup-title{font-size:10px;color:#888;margin-bottom:4px;padding:0 4px}
+.popup-btn{display:block;width:100%;text-align:left;padding:4px 7px;border:none;background:none;cursor:pointer;border-radius:4px;font-size:11px;color:#111}
+.popup-btn:hover{background:#f5f5f3}
+.popup-btn.selected{background:#e6f1fb;color:#0c447c;font-weight:600;border-left:3px solid #1a5c8a;padding-left:4px}
+.popup-sep{height:0.5px;background:#eee;margin:3px 0}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none;max-width:400px;text-align:center}
+.toast.show{opacity:1}
+@media print{.topbar .tbtn,.topbar .nav-btn,.view-toggle{display:none}.app{height:auto}.grid-wrap{overflow:visible}}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="topbar">
+  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%231a5c8a'/%3E%3Ctext x='50' y='58' text-anchor='middle' font-size='22' font-weight='bold' fill='white' font-family='Arial'%3EAUGC%3C/text%3E%3C/svg%3E" style="width:34px;height:34px;border-radius:50%;flex-shrink:0" alt="AUGC">
+  <h1>Cuadrante Servicio AUGC<span>ASOCIACIÓN UNIFICADA DE GUARDIAS CIVILES · CANARIAS</span></h1>
+  <button class="nav-btn" id="btnPrev">&#8592;</button>
+  <span class="month-label" id="monthLabel"></span>
+  <button class="nav-btn" id="btnNext">&#8594;</button>
+  <div class="stats-bar" id="statsBar"></div>
+  <div class="view-toggle">
+    <button id="btnGrupal" class="active" onclick="setView('grupal')">&#9707; Grupal</button>
+    <button id="btnIndiv" onclick="setView('individual')">&#9776; Individual</button>
+  </div>
+  <select id="indEmpSel" class="ind-emp-sel" style="display:none" onchange="render()"></select>
+  <button class="tbtn" id="btnCadencia">Cadencia</button>
+  <button class="tbtn" id="btnFestivos">&#9733; Festivos</button>
+  <button class="tbtn" id="btnAddEmp">+ Empleado</button>
+  <button class="tbtn" onclick="window.print()">Imprimir</button>
+  <button class="tbtn" style="color:#a32d2d;border-color:#f5c6c6" onclick="resetData()">&#9851; Reset</button>
+</div>
+<div class="grid-wrap" id="gridWrap"></div>
+</div>
+<div class="popup" id="popup"></div>
+<div class="toast" id="toast"></div>
+
+<!-- Modal empleado -->
+<div class="modal-bg" id="modalEmpBg" style="display:none">
+  <div class="modal">
+    <h2 id="empModalTitle">Añadir empleado</h2>
+    <label>Nombre y apellidos</label>
+    <input type="text" id="inp-name" placeholder="Ej: García López, Antonio">
+    <label>Puesto / Rol</label>
+    <input type="text" id="inp-rol" placeholder="Ej: Guardia Civil">
+    <label>Régimen de servicio</label>
+    <select id="inp-reg">
+      <option value="G375">Régimen general 37.5h/sem</option>
+      <option value="G40">Jornada 40h/sem</option>
+      <option value="T8">Turnos 8h</option>
+      <option value="T85">Turnos 8.5h</option>
+      <option value="T12">Turnos 12h</option>
+    </select>
+    <label>Escala ICRES</label>
+    <select id="inp-escala">
+      <option value="2">Escala 2 — ERG (régimen general, ICRES ≤ 10)</option>
+      <option value="3">Escala 3 — ERG (ICRES > 10) / ESO-ESA 37.5h</option>
+      <option value="1">Escala 1 — EFA/EFE (admin/enseñanza 37.5h)</option>
+      <option value="4">Escala 4 — Jornada 40h</option>
+    </select>
+    <label>Días de Vacaciones al año</label>
+    <input type="number" id="inp-vac" value="22" min="1" max="60">
+    <label>Días de Asuntos Propios al año</label>
+    <input type="number" id="inp-ap" value="6" min="1" max="30">
+    <div class="modal-btns">
+      <button onclick="closeModal('modalEmpBg')">Cancelar</button>
+      <button class="primary" id="empModalBtn" onclick="saveEmployee()">Añadir</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal cadencia -->
+<div class="modal-bg" id="modalCadBg" style="display:none">
+  <div class="modal">
+    <h2>Aplicar cadencia OG 27/2023</h2>
+    <label>Empleado</label><select id="cad-emp"></select>
+    <label>Cadencia</label><select id="cad-seq"></select>
+    <div class="cad-preview" id="cad-preview"></div>
+    <label>Día de inicio</label><input type="date" id="cad-start">
+    <div class="modal-btns">
+      <button onclick="closeModal('modalCadBg')">Cancelar</button>
+      <button class="primary" onclick="applyCadencia()">Aplicar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal confirmar sobreescritura -->
+<div class="modal-bg" id="modalConfBg" style="display:none">
+  <div class="modal" style="width:300px">
+    <h2>Celdas ya rellenadas</h2>
+    <p style="font-size:13px;margin-bottom:16px;line-height:1.6;color:#333" id="conf-msg"></p>
+    <div class="modal-btns">
+      <button onclick="closeModal('modalConfBg')">Cancelar</button>
+      <button onclick="confirmCad(false)">Solo vacías</button>
+      <button class="primary" onclick="confirmCad(true)">Sobreescribir todo</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal resumen -->
+<div class="modal-bg" id="modalResumenBg" style="display:none" onclick="closeModal('modalResumenBg')">
+  <div class="resumen" onclick="event.stopPropagation()" id="resumenContent"></div>
+</div>
+
+<!-- Modal festivos -->
+<div class="modal-bg" id="modalFestBg" style="display:none">
+  <div class="modal wide">
+    <h2>Gestor de festivos</h2>
+    <label>Año</label><select id="fest-year" onchange="renderFestList()"></select>
+    <div id="fest-limit-bar"></div>
+    <div class="fest-list" id="fest-list"></div>
+    <div class="fest-add">
+      <div style="flex:1"><label>Añadir festivo</label><input type="date" id="fest-date-inp" style="margin-bottom:0"></div>
+      <div style="flex:1"><label>Descripción</label><input type="text" id="fest-desc-inp" placeholder="Ej: Día de la Hispanidad" style="margin-bottom:0"></div>
+      <button onclick="addFestivo()" style="padding:7px 12px;border-radius:6px;border:1px solid #bbb;background:#fff;cursor:pointer;font-size:12px;margin-bottom:1px;color:#111">Añadir</button>
+    </div>
+    <div class="modal-btns" style="margin-top:14px"><button onclick="closeModal('modalFestBg')">Cerrar</button></div>
+  </div>
+</div>
+
+<script>
+// ── Regímenes ──
+const REGIMENES={
+  G375:{label:'Rgn.General 37.5h',short:'G37.5',esTurnos:false,hJornada:37.5,hDia:7.5},
+  G40: {label:'Jornada 40h',      short:'G40',  esTurnos:false,hJornada:40,  hDia:8},
+  T8:  {label:'Turnos 8h',        short:'T8h',  esTurnos:true, hJornada:null,hDia:8},
+  T85: {label:'Turnos 8.5h',      short:'T8.5', esTurnos:true, hJornada:null,hDia:8.5},
+  T12: {label:'Turnos 12h',       short:'T12',  esTurnos:true, hJornada:null,hDia:12},
+};
+
+// ── Horas BM según régimen y contexto del día ──
+// Para régimen general: solo lun-vie cuentan, máx hJornada/sem
+// Para turnos: solo días que tocaría trabajar según cadencia
+function bmHorasParaDia(empId, d, emp){
+  const reg=REGIMENES[emp.reg||'G375'];
+  const dow=d.getDay(); // 0=dom,6=sab
+  if(!reg.esTurnos){
+    // Régimen general: sab(6) y dom(0) no computan
+    if(dow===0||dow===6) return 0;
+    return reg.hDia;
+  } else {
+    // Turnos: solo computa si ese día tenía turno activo según cadencia
+    // Miramos si hay un turno M/T/N asignado en ese día (de cadencia)
+    // Si no hay nada asignado (está en baja), usamos hDia del régimen
+    // La lógica: si ese día el empleado tendría servicio según cadencia previa
+    // Como aproximación: computa si NO es L, S (libre), DS o similar
+    // Usamos el campo bmCadencia si existe, si no asumimos que computa
+    const prev=schedule[empId]?.[dStr(d)];
+    // Si estaba marcado como BM, miramos la cadencia guardada
+    const cad=bmCadencia[empId]?.[dStr(d)];
+    if(cad!==undefined) return cad; // horas guardadas al marcar BM
+    return reg.hDia; // fallback
+  }
+}
+
+// bmCadencia: {empId: {dateStr: horas}} — guardamos las horas que tocarían ese día según cadencia
+const bmCadencia={};
+
+const CADENCIAS=[
+  {id:'8h-1',label:'8h · T-T-M-M/N-N-S-L-L-L-L',seq:['T','T','M','M','N','N','S','L','L','L','L'],h:8},
+  {id:'8h-2',label:'8h · T-T-M-L-L-M/N-N-S-L-L',seq:['T','T','M','L','L','M','N','N','S','L','L'],h:8},
+  {id:'8h-3',label:'8h · M-M-T-T-N-N-S-L-L-L',seq:['M','M','T','T','N','N','S','L','L','L'],h:8},
+  {id:'85h-1',label:'8.5h · M-M-T-T-N-N-S-L-L-L-L',seq:['M','M','T','T','N','N','S','L','L','L','L'],h:8.5},
+  {id:'85h-2',label:'8.5h · M-M-T-T-N-S-L-L-L',seq:['M','M','T','T','N','S','L','L','L'],h:8.5},
+  {id:'85h-3',label:'8.5h · M-M-T-T-T-N-S-L-L-L-L',seq:['M','M','T','T','T','N','S','L','L','L','L'],h:8.5},
+  {id:'85h-4',label:'8.5h · M-M-M-T-T-N-S-L-L-L-L',seq:['M','M','M','T','T','N','S','L','L','L','L'],h:8.5},
+  {id:'85h-5',label:'8.5h · M×4-T×4-N×2-S-L×7',seq:['M','M','M','M','T','T','T','T','N','N','S','L','L','L','L','L','L','L'],h:8.5},
+  {id:'12h-1',label:'12h · M-M-L-L-N-N-S-L-L-L',seq:['M','M','L','L','N','N','S','L','L','L'],h:12},
+  {id:'12h-2',label:'12h · M-N-S-L-L-M-N-S-L-L',seq:['M','N','S','L','L','M','N','S','L','L'],h:12},
+  {id:'12h-3',label:'12h · M-M-N-S-L-L-L-L',seq:['M','M','N','S','L','L','L','L'],h:12},
+  {id:'12h-4',label:'12h · M-M-N-N-S-L-L-L-L-L',seq:['M','M','N','N','S','L','L','L','L','L'],h:12},
+];
+// Días activos en cadencia (turno de servicio real)
+const TURNOS_ACTIVOS_CAD=['M','T','N'];
+
+const TURN_SCHED={M:{s:6,e:14},T:{s:14,e:22},N:{s:22,e:6}};
+const TURN_LABELS={M:'Mañana',T:'Tarde',N:'Noche',S:'Saliente',L:'Libre',
+  DS:'D.Semanal',DF:'D.Festivo',DSG:'D.Singular',VAC:'Vacaciones',VAC_FS:'Vac.FS/Fest.',
+  AP:'A.Propios',BM:'Baja médica',IND:'Indisposición',CS:'Com.Serv.',
+  PN:'P.Navidad',PSS:'P.S.Santa',DA:'D.Asociat.',DC:'D.Compens.',LIC:'Licencia',OP:'Otros perm.'};
+const ALL_OPTIONS=[
+  {id:'M',label:'Mañana'},{id:'T',label:'Tarde'},{id:'N',label:'Noche'},
+  {id:'S',label:'Saliente noche'},{id:'L',label:'Libre (cadencia)'},{id:'',label:'— Vaciar —'},
+  {id:'DS',label:'Descanso semanal'},{id:'DF',label:'Descanso festivo'},
+  {id:'DSG',label:'Descanso singularizado'},{id:'VAC',label:'Vacaciones (día hábil)'},
+  {id:'VAC_FS',label:'Vacaciones (fin sem./festivo)'},
+  {id:'AP',label:'Asuntos propios'},{id:'BM',label:'Baja médica'},
+  {id:'IND',label:'Indisposición'},{id:'CS',label:'Comisión servicios'},
+  {id:'PN',label:'Permiso Navidad'},{id:'PSS',label:'Permiso Semana Santa'},
+  {id:'DA',label:'Día asociativo'},{id:'DC',label:'Descanso compensatorio'},
+  {id:'LIC',label:'Licencia'},{id:'OP',label:'Otros permisos'},
+];
+const TURN_GROUPS=[
+  {title:'Turno de trabajo',ids:['M','T','N','S','L','']},
+  {title:'Vacaciones / Permisos',ids:['VAC','VAC_FS','AP','PN','PSS','DS','DF','DSG','BM','IND','CS','DA','DC','LIC','OP']},
+];
+
+// ── Horas efectivas por tipo (sin BM — BM se calcula aparte) ──
+function turnH(id, empId, d){
+  if(['M','T','N'].includes(id)) return 8;
+  if(id==='VAC') return 7.5;
+  if(id==='AP') return 7.5;
+  if(id==='DA') return 7.5;
+  if(id==='PN'||id==='PSS') return 8;
+  if(id==='DC'){
+    // Descanso compensatorio: según régimen del empleado
+    if(empId!==undefined){
+      const emp=employees.find(e=>e.id===empId);
+      if(emp){const reg=REGIMENES[emp.reg||'G375'];return reg.hDia;}
+    }
+    return 7.5;
+  }
+  if(id==='BM'){
+    if(empId!==undefined&&d!==undefined){
+      const emp=employees.find(e=>e.id===empId);
+      if(emp) return bmHorasParaDia(empId,d,emp);
+    }
+    return 7.5;
+  }
+  return 0;
+}
+function isVacCredit(id){return id==='VAC';}
+function isAPCredit(id){return id==='AP';}
+
+const ICRES_TABLE={
+  1:[0,2.85,5.70,8.55,11.40,14.35,17.20,20.05,22.90,25.75,28.60,32.68,36.77,40.85,44.94,49.02,53.11,57.19,61.28,65.36,69.45,73.53,77.62,81.70,85.79,89.87,93.96,98.04,102.13,106.21,110.30,114.38,118.47,122.55,126.64,130.72,134.81,138.89,142.98,147.06,151.15,155.23,159.32,163.40,167.49,171.57,175.66,179.74,183.83,187.91,192.00,196.08,200.17,204.25,208.34,212.42,216.51,220.59,224.68,228.76,232.85,236.93,241.02,245.10,249.19,253.27],
+  2:[0,2.85,5.70,8.55,11.40,14.35,17.20,20.05,22.90,25.75,28.60,...new Array(55).fill(0)],
+  3:[0,...new Array(10).fill(0),0,4.09,8.17,12.26,16.34,20.43,24.51,28.60,32.68,36.77,40.85,44.94,49.02,53.11,57.19,61.28,65.36,69.45,73.53,77.62,81.70,85.79,89.87,93.96,98.04,102.13,106.21,110.30,114.38,118.47,122.55,126.64,130.72,134.81,138.89,142.98,147.06,151.15,155.23,159.32,163.40,167.49,171.57,175.66,179.74,183.83,187.91,192.00,196.08,200.17,204.25,208.34,212.42,216.51,220.59,224.68],
+  4:[0,...new Array(43).fill(0),0,4.09,8.17,12.26,16.34,20.43,24.51,28.60,32.68,36.77,40.85,44.94,49.02,53.11,57.19,61.28,65.36,69.45,73.53,77.62,81.70,85.79,89.87]
+};
+const ESCALA_LABELS={1:'E1·EFA/EFE',2:'E2·ERG',3:'E3·ERG/ESO',4:'E4·40h'};
+const ESCALA_FULL={1:'Escala 1 (EFA/EFE 37.5h)',2:'Escala 2 (ERG ≤10)',3:'Escala 3 (ERG >10 / ESO-ESA)',4:'Escala 4 (40h)'};
+const MESES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const MAX_FESTIVOS=14;
+
+function getICRESCuantia(icres,escala){
+  const t=ICRES_TABLE[escala];if(!t)return 0;
+  const i=Math.max(0,Math.min(Math.round(icres),t.length-1));return t[i]||0;
+}
+function isEspecialSignificacion(day,h){
+  const m=day.getMonth(),d=day.getDate();
+  if(m===11&&d===24&&h>=15)return true;if(m===11&&d===25)return true;
+  if(m===11&&d===26&&h<6)return true;if(m===11&&d===31&&h>=15)return true;
+  if(m===0&&d===1)return true;if(m===0&&d===2&&h<6)return true;return false;
+}
+function isFestivoHour(day,h){
+  if(festivos[dStr(day)])return true;
+  const dow=day.getDay();
+  if(dow===6&&h>=15)return true;if(dow===0)return true;if(dow===1&&h<6)return true;return false;
+}
+function calcBreakdown(empId,days){
+  let diurnas=0,nocturnas=0,festivas=0,especiales=0,total=0;
+  days.forEach(d=>{
+    const tid=schedule[empId]?.[dStr(d)];if(!tid)return;
+    const sched=TURN_SCHED[tid];
+    const h=turnH(tid,empId,d);
+    total+=h;
+    if(sched){
+      const{s,e}=sched;let hours=[];
+      if(e>s){for(let hh=s;hh<e;hh++)hours.push({day:new Date(d),h:hh});}
+      else{for(let hh=s;hh<24;hh++)hours.push({day:new Date(d),h:hh});const nd=new Date(d);nd.setDate(d.getDate()+1);for(let hh=0;hh<e;hh++)hours.push({day:nd,h:hh});}
+      hours.forEach(({day,h:hh})=>{
+        if(isEspecialSignificacion(day,hh))especiales++;
+        else if(isFestivoHour(day,hh))festivas++;
+        else if(hh>=22||hh<6)nocturnas++;
+        else diurnas++;
+      });
+    }
+  });
+  return{diurnas,nocturnas,festivas,especiales,total};
+}
+function calcH(empId,days){
+  let h=0;days.forEach(d=>{const t=schedule[empId]?.[dStr(d)];if(t)h+=turnH(t,empId,d);});return h;
+}
+
+// ── Calcular horas BM en la semana para límite ──
+function bmHorasSemana(empId,d,emp){
+  const dow=d.getDay();
+  const lunes=new Date(d);lunes.setDate(d.getDate()-(dow===0?6:dow-1));
+  let total=0;
+  for(let i=0;i<7;i++){
+    const day=new Date(lunes);day.setDate(lunes.getDate()+i);
+    if(schedule[empId]?.[dStr(day)]==='BM') total+=bmHorasParaDia(empId,day,emp);
+  }
+  return total;
+}
+
+function countCreditByMonth(empId,year,typeFn){
+  const result=[];
+  for(let m=0;m<12;m++){
+    let count=0;const d=new Date(year,m,1);
+    while(d.getMonth()===m){if(typeFn(schedule[empId]?.[dStr(d)]))count++;d.setDate(d.getDate()+1);}
+    result.push(count);
+  }
+  return result;
+}
+function countBMDays(empId,year){
+  let c=0;for(let m=0;m<12;m++){const d=new Date(year,m,1);while(d.getMonth()===m){if(schedule[empId]?.[dStr(d)]==='BM')c++;d.setDate(d.getDate()+1);}}return c;
+}
+function countBMHours(empId,year){
+  let h=0;for(let m=0;m<12;m++){const d=new Date(year,m,1);while(d.getMonth()===m){const t=schedule[empId]?.[dStr(d)];if(t==='BM'){const emp=employees.find(e=>e.id===empId);h+=emp?bmHorasParaDia(empId,d,emp):0;}d.setDate(d.getDate()+1);}}return h;
+}
+
+function getVacRange(year){
+  const{start:febStart}=getMonthRange(year,1);
+  const{end:eneEnd}=getMonthRange(year+1,0);
+  return{start:febStart,end:eneEnd};
+}
+function isWeekendOrFestivo(d){const dow=d.getDay();return dow===0||dow===6||!!festivos[dStr(d)];}
+function vacHabilesEnSemana(empId,d){
+  const dow=d.getDay();const lunes=new Date(d);lunes.setDate(d.getDate()-(dow===0?6:dow-1));
+  let count=0;for(let i=0;i<7;i++){const day=new Date(lunes);day.setDate(lunes.getDate()+i);if(schedule[empId]?.[dStr(day)]==='VAC')count++;}return count;
+}
+
+let employees=[
+  {id:1,name:'García López, Antonio',rol:'Cabo',escala:2,reg:'G375',vacDias:22,apDias:6},
+  {id:2,name:'Martínez Ruiz, María',rol:'Guardia',escala:2,reg:'G375',vacDias:22,apDias:6},
+  {id:3,name:'Fernández Soto, Juan',rol:'Sargento',escala:3,reg:'T8',vacDias:23,apDias:6},
+  {id:4,name:'Rodríguez Pérez, Ana',rol:'Guardia',escala:2,reg:'G40',vacDias:22,apDias:6},
+];
+let nextId=5,schedule={},festivos={};
+let curYear=2026,curMonth=3;
+let pendingCad=null,currentView='grupal',editingEmpId=null;
+
+// ── Periodos cuatrimestrales OG 27/2023 ──
+// P1: feb-may, P2: jun-sep, P3: oct-ene
+function getCuatrimestre(year, month) {
+  if(month>=1&&month<=4) return {p:1,months:[1,2,3,4],label:'P1 (Feb–May)'};
+  if(month>=5&&month<=8) return {p:2,months:[5,6,7,8],label:'P2 (Jun–Sep)'};
+  return {p:3,months:[9,10,11,0],label:'P3 (Oct–Ene)',crossYear:true};
+}
+
+function getCuatrimestreRange(year, month) {
+  const cuat=getCuatrimestre(year,month);
+  let months=cuat.months;
+  let weeks=0;
+  months.forEach(m=>{
+    const y2=(cuat.p===3&&m===0)?year+1:year;
+    weeks+=getThursdays(y2,m).length;
+  });
+  const firstM=months[0];
+  const lastM=months[months.length-1];
+  const firstY=year;
+  const lastY=(cuat.p===3&&lastM===0)?year+1:year;
+  const{start}=getMonthRange(firstY,firstM);
+  const{end}=getMonthRange(lastY,lastM);
+  const reqH=weeks<=17?559:592;
+  return{start,end,weeks,reqH,label:cuat.label};
+}
+
+function isTurnos(emp){
+  return emp&&['T8','T85','T12'].includes(emp.reg||'G375');
+}
+
+function getReqInfo(emp, year, month) {
+  if(isTurnos(emp)){
+    const cr=getCuatrimestreRange(year,month);
+    return{reqH:cr.reqH,label:cr.label+' · '+cr.weeks+' sem',isCuat:true,cuatRange:cr};
+  }
+  const{weeks,reqH}=getMonthRange(year,month);
+  return{reqH,label:weeks+' sem · '+reqH+'h',isCuat:false};
+}
+
+// ── Persistencia localStorage ──
+const LS_KEY='augc_v2'; // versión nueva para evitar conflicto con datos viejos
+function saveData(){
+  try{
+    const data={employees,nextId,schedule,festivos,curYear,curMonth,bmCadencia};
+    localStorage.setItem(LS_KEY,JSON.stringify(data));
+  }catch(e){
+    showToast('⚠ Error al guardar datos.',3000);
+  }
+}
+function loadData(){
+  try{
+    // Limpiar clave vieja si existe
+    localStorage.removeItem('cuadrante_gc_data');
+    const raw=localStorage.getItem(LS_KEY);
+    if(!raw)return;
+    const d=JSON.parse(raw);
+    if(d.employees&&Array.isArray(d.employees))employees.splice(0,employees.length,...d.employees);
+    if(d.nextId)nextId=d.nextId;
+    if(d.schedule){Object.keys(schedule).forEach(k=>delete schedule[k]);Object.assign(schedule,d.schedule);}
+    if(d.festivos){Object.keys(festivos).forEach(k=>delete festivos[k]);Object.assign(festivos,d.festivos);}
+    if(d.curYear)curYear=d.curYear;
+    if(d.curMonth!=null)curMonth=d.curMonth;
+    if(d.bmCadencia){Object.keys(bmCadencia).forEach(k=>delete bmCadencia[k]);Object.assign(bmCadencia,d.bmCadencia);}
+  }catch(e){
+    console.warn('Error cargando datos:',e);
+  }
+}
+loadData();
+
+function dStr(d){
+  const y=d.getFullYear();
+  const m=String(d.getMonth()+1).padStart(2,'0');
+  const dd=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${dd}`;
+}
+function isFestivo(d){return!!festivos[dStr(d)];}
+function getThursdays(y,m){let r=[],d=new Date(y,m,1);while(d.getMonth()===m){if(d.getDay()===4)r.push(new Date(d));d.setDate(d.getDate()+1);}return r;}
+function getMonthRange(y,m){
+  const thu=getThursdays(y,m);if(!thu.length)return{start:new Date(y,m,1),end:new Date(y,m+1,0),weeks:4,reqH:150};
+  const first=thu[0],last=thu[thu.length-1];
+  const s=new Date(first);s.setDate(first.getDate()-(first.getDay()===0?6:first.getDay()-1));
+  const e=new Date(last);const ld=last.getDay();e.setDate(last.getDate()+(ld===0?0:7-ld));
+  return{start:s,end:e,weeks:thu.length,reqH:thu.length===5?187.5:150};
+}
+function getDays(s,e){
+  let r=[],d=new Date(s.getFullYear(),s.getMonth(),s.getDate());
+  const end=new Date(e.getFullYear(),e.getMonth(),e.getDate());
+  while(d<=end){r.push(new Date(d));d.setDate(d.getDate()+1);}
+  return r;
+}
+function getWeeks(s,e){
+  let weeks=[],d=new Date(s);
+  while(d<=e){const wS=new Date(d),wE=new Date(d);wE.setDate(d.getDate()+6);if(wE>e)wE.setTime(e.getTime());weeks.push({start:wS,end:new Date(wE)});d.setDate(d.getDate()+7);}
+  return weeks;
+}
+function monthName(y,m){return new Date(y,m,1).toLocaleDateString('es-ES',{month:'long',year:'numeric'});}
+function shortDate(d){return d.getDate()+'/'+(d.getMonth()+1);}
+function showToast(msg,dur=3500){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),dur);}
+
+function setView(v){
+  currentView=v;
+  document.getElementById('btnGrupal').classList.toggle('active',v==='grupal');
+  document.getElementById('btnIndiv').classList.toggle('active',v==='individual');
+  document.getElementById('indEmpSel').style.display=v==='individual'?'':'none';
+  render();
+
+// Test: verificar que applyCadencia está definida
+window.addEventListener('load',()=>{
+  if(typeof applyCadencia==='function'){
+    console.log('OK: applyCadencia definida');
+  } else {
+    document.getElementById('monthLabel').textContent='⚠ ERROR JS - Recarga la página';
+    console.error('ERROR: applyCadencia no definida');
+  }
+});
+
+// ── Service Worker inline ──
+const SW_CODE=`
+const CACHE='augc-gc-v1';
+const ASSETS=['./'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting();});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim();});
+self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(cached=>{if(cached)return cached;return fetch(e.request).then(r=>{if(!r||r.status!==200||r.type!=='basic')return r;const clone=r.clone();caches.open(CACHE).then(c=>c.put(e.request,clone));return r;});}));});
+`;
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    const blob=new Blob([SW_CODE],{type:'application/javascript'});
+    const url=URL.createObjectURL(blob);
+    navigator.serviceWorker.register(url)
+      .then(r=>console.log('SW registrado'))
+      .catch(e=>console.log('SW error:',e));
+  });
+}
+}
+
+function render(){
+  const{start,end,weeks,reqH:reqHMes}=getMonthRange(curYear,curMonth);
+  document.getElementById('monthLabel').textContent=monthName(curYear,curMonth)+' · '+weeks+' sem';
+  const sel=document.getElementById('indEmpSel');
+  const curVal=sel.value;
+  sel.innerHTML=employees.map(e=>`<option value="${e.id}">${e.name}</option>`).join('');
+  if(curVal&&employees.find(e=>e.id==curVal))sel.value=curVal;
+  if(currentView==='grupal')renderGrupal(start,end,reqHMes);
+  else renderIndividual(start,end,reqHMes);
+  const days=getDays(start,end);
+  // Stats: usar reqH según régimen de cada empleado
+  const cmpls=employees.filter(emp=>{
+    const info=getReqInfo(emp,curYear,curMonth);
+    if(info.isCuat){
+      const cDays=getDays(info.cuatRange.start,info.cuatRange.end);
+      return calcH(emp.id,cDays)>=info.reqH;
+    }
+    return calcH(emp.id,days)>=info.reqH;
+  }).length;
+  const avg=employees.length?+(employees.map(e=>calcH(e.id,days)).reduce((a,b)=>a+b,0)/employees.length).toFixed(1):0;
+  document.getElementById('statsBar').innerHTML=`<span class="stat-pill ok">${cmpls}/${employees.length} cumplen</span><span class="stat-pill warn">Media mes: ${avg}h</span>`;
+}
+
+function vacBadges(emp){
+  const vacT=countCreditByMonth(emp.id,curYear,isVacCredit).reduce((a,b)=>a+b,0);
+  const apT=countCreditByMonth(emp.id,curYear,isAPCredit).reduce((a,b)=>a+b,0);
+  const bmD=countBMDays(emp.id,curYear);
+  const reg=REGIMENES[emp.reg||'G375'];
+  return `<div class="vac-mini">
+    <span class="vm-vac ${vacT>emp.vacDias?'vm-over':''}">VAC ${vacT}/${emp.vacDias}</span>
+    <span class="vm-ap ${apT>emp.apDias?'vm-over':''}">AP ${apT}/${emp.apDias}</span>
+    ${bmD>0?`<span style="background:#fcebeb;color:#a32d2d;padding:1px 5px;border-radius:3px">BM ${bmD}d</span>`:''}
+    <span style="background:#f0f0ee;color:#444;padding:1px 5px;border-radius:3px">${reg.short}</span>
+  </div>`;
+}
+
+function renderGrupal(start,end,reqHMes){
+  const days=getDays(start,end);
+  const DN=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  let html='<table class="grid"><thead><tr><th class="emp-col">Empleado</th>';
+  days.forEach(d=>{
+    const dow=d.getDay(),fest=isFestivo(d);
+    const cls=fest?'col-fest':dow===4?'col-thu':dow===6?'col-sat':dow===0?'col-sun':'';
+    html+=`<th class="${cls}"><div class="th-day">${DN[dow]}</div><div class="th-num">${d.getDate()}</div><div class="th-day" style="font-size:9px">${d.getMonth()+1}${fest?'★':''}</div></th>`;
+  });
+  html+='<th class="hrs-col" style="font-size:10px;padding:3px">Horas</th></tr></thead><tbody>';
+  employees.forEach(emp=>{
+    const info=getReqInfo(emp,curYear,curMonth);
+    // Para turnos usamos horas del cuatrimestre, para general del mes
+    const evalDays=info.isCuat?getDays(info.cuatRange.start,info.cuatRange.end):days;
+    const worked=calcH(emp.id,evalDays);
+    const reqH=info.reqH;
+    const workedMes=calcH(emp.id,days); // siempre mostramos horas del mes en la barra
+    const diff=+(worked-reqH).toFixed(1);
+    const pct=Math.min(100,Math.round(worked/reqH*100));
+    const hcls=diff>=0?'ok':diff>-20?'warn':'bad';
+    const fillC=diff>=0?'#639922':diff>-20?'#ba7517':'#e24b4a';
+    const reqLabel=info.isCuat?`${info.label} · ${reqH}h cuat.`:`${reqH}h`;
+    html+=`<tr><td class="emp-col" onclick="showResumen(${emp.id})">
+      <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
+        <div class="emp-name">${emp.name}</div>
+        <span class="emp-escala" onclick="event.stopPropagation();editEmpModal(${emp.id})">${ESCALA_LABELS[emp.escala||2]} ✎</span>
+      </div>
+      <div class="emp-hrs ${hcls}">${worked}h / ${reqLabel} (${diff>=0?'+':''}${diff}h)</div>
+      ${vacBadges(emp)}
+    </td>`;
+    days.forEach(d=>{
+      const dow=d.getDay(),ds=dStr(d),fest=isFestivo(d);
+      const t=schedule[emp.id]?.[ds]||'';
+      const cls=fest?'col-fest':dow===4?'col-thu':dow===6?'col-sat':dow===0?'col-sun':'';
+      const disp=t==='VAC_FS'?'VAC':t.substring(0,3);
+      html+=`<td class="${cls}" style="padding:0"><div class="cell t-${t||'empty'}" onclick="openPopup(event,${emp.id},'${ds}')"><div class="cell-inner">${disp}</div></div></td>`;
+    });
+    html+=`<td class="hrs-col" style="padding:3px 5px;text-align:center">
+      <div style="font-size:11px;font-weight:500;color:${fillC}">${workedMes}h</div>
+      <div class="hrs-bar"><div class="hrs-fill" style="width:${pct}%;background:${fillC}"></div></div>
+      <div style="font-size:10px;color:var(--color-text-secondary)">${pct}%</div>
+    </td></tr>`;
+  });
+  html+='</tbody></table>';
+  document.getElementById('gridWrap').innerHTML=html;
+}
+
+// ─── VISTA INDIVIDUAL ───
+function renderIndividual(start,end,reqH){
+  const sel=document.getElementById('indEmpSel');
+  const empId=+sel.value||(employees[0]?.id||0);
+  const emp=employees.find(e=>e.id===empId);
+  if(!emp){document.getElementById('gridWrap').innerHTML='<p style="padding:20px">No hay empleados.</p>';return;}
+  const reg=REGIMENES[emp.reg||'G375'];
+  const allDays=getDays(start,end);
+  const weeks=getWeeks(start,end);
+  const bd=calcBreakdown(empId,allDays);
+  const diff=+(bd.total-reqH).toFixed(1);
+  const hcls=diff>=0?'#639922':diff>-20?'#ba7517':'#e24b4a';
+  const icresRaw=bd.especiales+bd.festivas*0.5+bd.nocturnas*0.25;
+  const icresInt=Math.round(icresRaw);
+  let escalaUsada=emp.escala||2;
+  if(escalaUsada===2&&icresInt>10)escalaUsada=3;else if(escalaUsada===3&&icresInt<=10)escalaUsada=2;
+  const cuantia=getICRESCuantia(icresInt,escalaUsada);
+  const vacByMonth=countCreditByMonth(empId,curYear,isVacCredit);
+  const apByMonth=countCreditByMonth(empId,curYear,isAPCredit);
+  const vacTotal=vacByMonth.reduce((a,b)=>a+b,0);
+  const apTotal=apByMonth.reduce((a,b)=>a+b,0);
+  const vacRem=emp.vacDias-vacTotal,apRem=emp.apDias-apTotal;
+  const vacPct=Math.min(100,Math.round(vacTotal/emp.vacDias*100));
+  const apPct=Math.min(100,Math.round(apTotal/emp.apDias*100));
+  const vacRange=getVacRange(curYear);
+  const bmDays=countBMDays(empId,curYear);
+  const bmHours=countBMHours(empId,curYear);
+  const DN_FULL=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+
+  let html=`<div class="ind-wrap">
+  <div class="ind-header">
+    <div class="ind-header-top">
+      <div>
+        <div class="ind-name">${emp.name}</div>
+        <div class="ind-rol">${emp.rol}
+          · <span class="escala-badge" onclick="editEmpModal(${emp.id})">${ESCALA_FULL[emp.escala||2]} ✎</span>
+          · <span style="font-size:11px;background:#f0f0ee;padding:2px 7px;border-radius:10px;cursor:pointer" onclick="editEmpModal(${emp.id})">${reg.label} ✎</span>
+        </div>
+      </div>
+      <button class="tbtn" onclick="showResumen(${emp.id})" style="margin-left:auto">Resumen ↗</button>
+    </div>
+    <div class="ind-stats">
+      <div class="ind-stat"><div class="ind-stat-label">Horas realizadas</div><div class="ind-stat-val" style="color:${hcls}">${bd.total}h <span style="font-size:11px">(${diff>=0?'+':''}${diff}h)</span></div></div>
+      <div class="ind-stat"><div class="ind-stat-label">H. festivas + especiales</div><div class="ind-stat-val" style="color:#a32d2d">${bd.festivas+bd.especiales}h</div></div>
+      <div class="ind-stat"><div class="ind-stat-label">H. nocturnas</div><div class="ind-stat-val" style="color:#085041">${bd.nocturnas}h</div></div>
+      <div class="ind-stat"><div class="ind-stat-label">ICRES ${icresInt} → Productividad</div><div class="ind-stat-val" style="color:#3b6d11">${cuantia.toFixed(2)}€</div></div>
+    </div>
+  </div>
+
+  <!-- Panel BM -->
+  ${bmDays>0?`<div class="bm-box">
+    <h4>Baja médica ${curYear} · ${reg.label}</h4>
+    <div class="bm-grid">
+      <div class="bm-card"><div class="bm-card-label">Días de baja</div><div class="bm-card-val">${bmDays}</div><div class="bm-card-sub">${reg.esTurnos?'Solo días con servicio':'Solo lun-vie computan'}</div></div>
+      <div class="bm-card"><div class="bm-card-label">Horas computadas</div><div class="bm-card-val">${bmHours.toFixed(1)}h</div><div class="bm-card-sub">${reg.hDia}h/día</div></div>
+      <div class="bm-card"><div class="bm-card-label">Límite semanal</div><div class="bm-card-val">${reg.esTurnos?'Cadencia':''+reg.hJornada+'h'}</div><div class="bm-card-sub">${reg.esTurnos?'Según turnos asignados':'Máx. sem.'}</div></div>
+    </div>
+  </div>`:''}
+
+  <!-- Panel VAC/AP -->
+  <div class="vac-panel">
+    <h3>Crédito anual ${curYear} <span style="font-size:11px;font-weight:400;color:var(--color-text-secondary)">· Periodo VAC: ${shortDate(vacRange.start)}–${shortDate(vacRange.end)}</span></h3>
+    <div class="vac-grid">
+      <div class="vac-block">
+        <div class="vac-block-title"><span style="color:#3c3489">Vacaciones</span><button class="credit-edit" onclick="editCredit(${emp.id},'vac')">Editar ✎</button></div>
+        <div class="vac-numbers"><span>Disfrutados: <strong style="color:${vacRem<0?'#a32d2d':'#3c3489'}">${vacTotal}</strong> / ${emp.vacDias} días</span><span style="color:${vacRem<0?'#a32d2d':'#3b6d11'}">${vacRem>=0?vacRem+' restantes':Math.abs(vacRem)+' excedidos'}</span></div>
+        <div class="vac-credit-bar"><div class="vac-credit-fill" style="width:${vacPct}%;background:${vacRem<0?'#e24b4a':'#7f77dd'}"></div></div>
+        <div class="vac-month-list">${MESES.map((m,i)=>`<span class="vac-month-pill ${vacByMonth[i]>0?'has-vac':''}">${m}${vacByMonth[i]>0?' '+vacByMonth[i]+'d':''}</span>`).join('')}</div>
+        ${vacRem<0?`<div class="vac-over">⚠ Excede el crédito en ${Math.abs(vacRem)} día(s)</div>`:''}
+        <div class="vac-info">· Periodo: ${shortDate(vacRange.start)}–${shortDate(vacRange.end)}<br>· Máx. 5 días hábiles/semana · 7,5h/día<br>· Sáb/Dom/festivos intercalados no consumen crédito</div>
+      </div>
+      <div class="vac-block">
+        <div class="vac-block-title"><span style="color:#1e40af">Asuntos Propios</span><button class="credit-edit" onclick="editCredit(${emp.id},'ap')">Editar ✎</button></div>
+        <div class="vac-numbers"><span>Disfrutados: <strong style="color:${apRem<0?'#a32d2d':'#1e40af'}">${apTotal}</strong> / ${emp.apDias} días</span><span style="color:${apRem<0?'#a32d2d':'#3b6d11'}">${apRem>=0?apRem+' restantes':Math.abs(apRem)+' excedidos'}</span></div>
+        <div class="vac-credit-bar"><div class="vac-credit-fill" style="width:${apPct}%;background:${apRem<0?'#e24b4a':'#378add'}"></div></div>
+        <div class="vac-month-list">${MESES.map((m,i)=>`<span class="vac-month-pill ${apByMonth[i]>0?'has-ap':''}">${m}${apByMonth[i]>0?' '+apByMonth[i]+'d':''}</span>`).join('')}</div>
+        ${apRem<0?`<div class="vac-over">⚠ Excede el crédito en ${Math.abs(apRem)} día(s)</div>`:''}
+        <div class="vac-info">· Válido cualquier día incl. FS y festivos · 7,5h/día</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    ${[{id:'M',l:'Mañana'},{id:'T',l:'Tarde'},{id:'N',l:'Noche'},{id:'S',l:'Saliente'},{id:'L',l:'Libre'},
+       {id:'VAC',l:'VAC hábil (7.5h)'},{id:'VAC_FS',l:'VAC FS/fest.(0h)'},{id:'AP',l:'AP (7.5h)'},
+       {id:'BM',l:'Baja médica'},{id:'PN',l:'P.Nav.(8h)'},{id:'PSS',l:'P.SS.(8h)'},{id:'DS',l:'D.Semanal'}]
+      .map(x=>`<div class="legend-item"><div class="legend-chip t-${x.id}"></div>${x.l}</div>`).join('')}
+  </div>
+
+  <table class="week-table"><thead><tr>
+    <th class="week-label-col">Semana</th>`;
+  for(let i=1;i<=7;i++){const dow=i%7;html+=`<th class="day-col">${DN_FULL[dow]}</th>`;}
+  html+=`<th style="min-width:64px;font-size:10px;padding:3px">Horas<br>sem.</th></tr></thead><tbody>`;
+
+  weeks.forEach((wk,wi)=>{
+    const wDays=[];
+    for(let i=0;i<7;i++){const d=new Date(wk.start);d.setDate(wk.start.getDate()+i);wDays.push((d>=start&&d<=end)?d:null);}
+    const wHours=wDays.filter(Boolean).reduce((s,d)=>{const t=schedule[empId]?.[dStr(d)];return s+(t?turnH(t,empId,d):0);},0);
+    const wVac=wDays.filter(Boolean).filter(d=>schedule[empId]?.[dStr(d)]==='VAC').length;
+    const wBM=wDays.filter(Boolean).filter(d=>schedule[empId]?.[dStr(d)]==='BM').length;
+    const wDiff=+(wHours-reqH/weeks.length).toFixed(1);
+    const wCls=wHours===0?'':wDiff>=0?'ok':wDiff>-5?'warn':'bad';
+    const wColor=wCls==='ok'?'#639922':wCls==='warn'?'#ba7517':wCls==='bad'?'#e24b4a':'var(--color-text-secondary)';
+    html+=`<tr><td class="week-label-col">
+      <div class="week-label-num">Sem ${wi+1}</div>
+      <div class="week-label-dates">${shortDate(wk.start)}–${shortDate(wk.end)}</div>
+      <div class="week-label-hrs ${wCls}">${wHours}h</div>
+      ${wVac>0?`<div style="font-size:9px;color:#3c3489">VAC:${wVac}/5</div>`:''}
+      ${wBM>0?`<div style="font-size:9px;color:#a32d2d">BM:${wBM}d</div>`:''}
+    </td>`;
+    wDays.forEach(d=>{
+      const di=wDays.indexOf(d);const dow=(di+1)%7;
+      if(!d){html+=`<td style="background:var(--color-background-secondary);opacity:.4"></td>`;return;}
+      const ds=dStr(d),t=schedule[empId]?.[ds]||'',fest=isFestivo(d);
+      const cls=fest?'col-fest':dow===4?'col-thu':dow===6?'col-sat':dow===0?'col-sun':'';
+      const displayCode=t==='VAC_FS'?'VAC':t;
+      const hrs=t?turnH(t,empId,d):0;
+      html+=`<td class="${cls}" style="padding:0"><div class="ind-cell t-${t||'empty'}" onclick="openPopup(event,${empId},'${ds}')">
+        <div class="ind-cell-code">${displayCode}</div>
+        ${t?`<div class="ind-cell-label">${TURN_LABELS[t]||''}</div>`:''}
+        <div style="font-size:9px;color:var(--color-text-secondary)">${d.getDate()}/${d.getMonth()+1}</div>
+        ${hrs>0?`<div style="font-size:9px;color:var(--color-text-secondary)">${hrs}h</div>`:''}
+        ${fest?`<div style="font-size:8px;color:#a32d2d">★</div>`:''}
+      </div></td>`;
+    });
+    html+=`<td style="padding:4px;text-align:center;background:var(--color-background-secondary)">
+      <div style="font-size:12px;font-weight:500;color:${wColor}">${wHours}h</div>
+    </td></tr>`;
+  });
+  html+='</tbody></table></div>';
+  document.getElementById('gridWrap').innerHTML=html;
+}
+
+// ── Popup ──
+let popEmp=null,popDate=null;
+function openPopup(e,empId,date){
+  e.stopPropagation();popEmp=empId;popDate=date;
+  const pp=document.getElementById('popup');
+  const d=new Date(date+'T00:00:00');
+  const isFsOrFest=isWeekendOrFestivo(d);
+  const emp=employees.find(e=>e.id===empId);
+  const reg=REGIMENES[emp?.reg||'G375'];
+  const vacRange=getVacRange(d.getFullYear());
+  const inVacRange=d>=vacRange.start&&d<=vacRange.end;
+  const currentTurn=schedule[empId]?.[date]||'';
+  let html='';
+  TURN_GROUPS.forEach(g=>{
+    html+=`<div class="popup-title">${g.title}</div>`;
+    g.ids.forEach(id=>{
+      const opt=ALL_OPTIONS.find(x=>x.id===id);if(!opt)return;
+      let note='',disabled=false;
+      if(id==='VAC'){
+        if(!inVacRange){note=' (fuera período)';disabled=true;}
+        else if(isFsOrFest){note=' → VAC_FS (sin crédito)';}
+      }
+      if(id==='VAC_FS'&&!isFsOrFest)note=' (solo FS/festivos)';
+      if(id==='BM'){
+        const hBM=reg.hDia;
+        const isSatSun=d.getDay()===0||d.getDay()===6;
+        if(!reg.esTurnos&&isSatSun){note=` (${reg.short}: sáb/dom no computan)`;disabled=true;}
+        else note=` (${hBM}h · ${reg.short})`;
+      }
+      const isSelected=currentTurn===id;
+      const chip=id?`<span class="cad-chip t-${id}" style="width:18px;height:18px;line-height:18px;font-size:9px;margin-right:4px">${id.substring(0,3)}</span>`:'';
+      html+=`<button class="popup-btn${isSelected?' selected':''}" onclick="setTurn('${id}')" style="${disabled?'opacity:.4;cursor:not-allowed':''}" ${disabled?'disabled':''}>${isSelected?'✓ ':''}${chip}${opt.label}<span style="font-size:9px;color:#888">${note}</span></button>`;
+    });
+    html+='<div class="popup-sep"></div>';
+  });
+  pp.innerHTML=html;pp.style.display='block';
+  const r=e.currentTarget.getBoundingClientRect();
+  let top=r.bottom+2,left=r.left;
+  if(left+215>window.innerWidth)left=window.innerWidth-218;
+  if(top+pp.offsetHeight>window.innerHeight)top=r.top-pp.offsetHeight-2;
+  pp.style.top=top+'px';pp.style.left=left+'px';
+}
+
+function setTurn(tid){
+  document.getElementById('popup').style.display='none';
+  const d=new Date(popDate+'T00:00:00');
+  const isFsOrFest=isWeekendOrFestivo(d);
+  const emp=employees.find(e=>e.id===popEmp);
+  const reg=REGIMENES[emp?.reg||'G375'];
+
+  if(tid==='VAC'&&isFsOrFest){
+    tid='VAC_FS';
+    showToast('Día no hábil: marcado como VAC fin de semana/festivo (0h, sin crédito).');
+  }
+  if(tid==='VAC'&&emp){
+    const prev=vacHabilesEnSemana(popEmp,d);
+    const adding=schedule[popEmp]?.[popDate]==='VAC'?0:1;
+    if(prev+adding>5){showToast('⚠ Máximo 5 días de vacaciones hábiles por semana.');return;}
+  }
+
+  // BM: guardar horas según régimen y cadencia
+  if(tid==='BM'&&emp){
+    if(!bmCadencia[popEmp])bmCadencia[popEmp]={};
+    let hBM=0;
+    if(reg.esTurnos){
+      // Para turnos: mirar qué tipo de día era antes (cadencia)
+      // Si hay un turno activo asignado previamente, usar horas del régimen; si es L/S, 0h
+      const prev=schedule[popEmp]?.[popDate];
+      const eraActivo=TURNOS_ACTIVOS_CAD.includes(prev)||prev===undefined;
+      hBM=eraActivo?reg.hDia:0;
+    } else {
+      const dow=d.getDay();
+      hBM=(dow===0||dow===6)?0:reg.hDia;
+    }
+    bmCadencia[popEmp][popDate]=hBM;
+
+    // Validar límite semanal BM
+    if(!reg.esTurnos){
+      const horasActuales=bmHorasSemana(popEmp,d,emp);
+      const hActualDia=bmCadencia[popEmp][popDate]||0;
+      const horasPrev=schedule[popEmp]?.[popDate]==='BM'?hActualDia:0;
+      if(horasActuales-horasPrev+hBM>reg.hJornada){
+        showToast(`⚠ Límite semanal BM: máximo ${reg.hJornada}h/semana en ${reg.label}.`);
+        delete bmCadencia[popEmp][popDate];return;
+      }
+    }
+  }
+
+  if(!schedule[popEmp])schedule[popEmp]={};
+  if(tid===''){
+    delete schedule[popEmp][popDate];
+    if(bmCadencia[popEmp])delete bmCadencia[popEmp][popDate];
+  } else {
+    schedule[popEmp][popDate]=tid;
+  }
+  saveData();
+  render();
+}
+document.addEventListener('click',()=>document.getElementById('popup').style.display='none');
+
+// ── Nav ──
+document.getElementById('btnPrev').onclick=()=>{curMonth--;if(curMonth<0){curMonth=11;curYear--;}saveData();render();};
+document.getElementById('btnNext').onclick=()=>{curMonth++;if(curMonth>11){curMonth=0;curYear++;}saveData();render();};
+
+// ── Resumen ──
+function showResumen(empId){
+  const emp=employees.find(e=>e.id===empId);
+  const reg=REGIMENES[emp.reg||'G375'];
+  const{start,end,reqH}=getMonthRange(curYear,curMonth);
+  const days=getDays(start,end);
+  const bd=calcBreakdown(empId,days);
+  const diff=+(bd.total-reqH).toFixed(1);
+  const hcls=diff>=0?'#639922':diff>-20?'#ba7517':'#e24b4a';
+  const icresRaw=bd.especiales+bd.festivas*0.5+bd.nocturnas*0.25;
+  const icresInt=Math.round(icresRaw);
+  const escala=emp.escala||2;
+  let escalaUsada=escala;
+  if(escala===2&&icresInt>10)escalaUsada=3;else if(escala===3&&icresInt<=10)escalaUsada=2;
+  const cuantia=getICRESCuantia(icresInt,escalaUsada);
+  const escalaNote=escalaUsada!==escala?`(ICRES ${icresInt>10?'>':'≤'} 10 → ${ESCALA_FULL[escalaUsada]})`:'';
+  const vacTotal=countCreditByMonth(empId,curYear,isVacCredit).reduce((a,b)=>a+b,0);
+  const apTotal=countCreditByMonth(empId,curYear,isAPCredit).reduce((a,b)=>a+b,0);
+  const bmD=countBMDays(empId,curYear);
+  const bmH=countBMHours(empId,curYear);
+  const absCounts={};
+  days.forEach(d=>{const t=schedule[empId]?.[dStr(d)];if(t&&!['M','T','N','S','L'].includes(t)){absCounts[t]=(absCounts[t]||0)+1;}});
+  let absHtml=Object.entries(absCounts).map(([k,v])=>{
+    const opt=ALL_OPTIONS.find(x=>x.id===k);
+    let hT=0;days.filter(d=>schedule[empId]?.[dStr(d)]===k).forEach(d=>{hT+=turnH(k,empId,d);});
+    return`<div class="res-row"><span>${opt?.label||k}</span><span>${v} día(s) · ${hT.toFixed(1)}h</span></div>`;
+  }).join('');
+
+  document.getElementById('resumenContent').innerHTML=`
+    <h2>${emp.name} <span class="escala-badge">${ESCALA_FULL[escala]}</span></h2>
+    <div style="font-size:12px;color:#666;margin-bottom:14px">${emp.rol} · ${reg.label} · ${monthName(curYear,curMonth)}</div>
+    <div class="res-grid">
+      <div class="res-card"><div class="rc-label">Horas realizadas</div><div class="rc-val" style="color:${hcls}">${bd.total}h</div><div class="rc-sub">Requeridas: ${reqH}h (${diff>=0?'+':''}${diff}h)</div></div>
+      <div class="res-card"><div class="rc-label">Horas diurnas</div><div class="rc-val" style="color:#185fa5">${bd.diurnas}h</div><div class="rc-sub">06:00–22:00 no festivo</div></div>
+    </div>
+    <div class="res-grid-3">
+      <div class="res-card"><div class="rc-label">H. nocturnas</div><div class="rc-val" style="color:#085041">${bd.nocturnas}h</div><div class="rc-sub">22:00–06:00</div></div>
+      <div class="res-card"><div class="rc-label">H. festivas</div><div class="rc-val" style="color:#a32d2d">${bd.festivas}h</div><div class="rc-sub">Festivos+Sáb15h–Lun6h</div></div>
+      <div class="res-card"><div class="rc-label">H. esp. signif.</div><div class="rc-val" style="color:#854f0b">${bd.especiales}h</div><div class="rc-sub">Navidad/Nochevieja</div></div>
+    </div>
+    <div class="res-grid" style="margin-bottom:12px">
+      <div class="res-card"><div class="rc-label">Vacaciones ${curYear}</div><div class="rc-val" style="color:${vacTotal>emp.vacDias?'#a32d2d':'#3c3489'}">${vacTotal}/${emp.vacDias}</div><div class="rc-sub">${(vacTotal*7.5).toFixed(1)}h computadas</div></div>
+      <div class="res-card"><div class="rc-label">Asuntos Propios ${curYear}</div><div class="rc-val" style="color:${apTotal>emp.apDias?'#a32d2d':'#1e40af'}">${apTotal}/${emp.apDias}</div><div class="rc-sub">${(apTotal*7.5).toFixed(1)}h computadas</div></div>
+    </div>
+    ${bmD>0?`<div class="res-grid" style="margin-bottom:12px">
+      <div class="res-card" style="background:#fef2f2"><div class="rc-label" style="color:#a32d2d">Baja médica ${curYear}</div><div class="rc-val" style="color:#a32d2d">${bmD} días</div><div class="rc-sub" style="color:#c0392b">${bmH.toFixed(1)}h · ${reg.label}</div></div>
+    </div>`:''}
+    <div class="icres-box">
+      <div class="icres-title">Cálculo ICRES — OG 12/2014, Anexo II</div>
+      <div class="icres-formula">ICRES = HES + HSF × 0,50 + HSN × 0,25</div>
+      <div class="icres-row"><span>HES</span><span>${bd.especiales}</span></div>
+      <div class="icres-row"><span>HSF × 0,50</span><span>${bd.festivas} × 0,50 = ${(bd.festivas*0.5).toFixed(2)}</span></div>
+      <div class="icres-row"><span>HSN × 0,25</span><span>${bd.nocturnas} × 0,25 = ${(bd.nocturnas*0.25).toFixed(2)}</span></div>
+      <div class="icres-total"><span>ICRES = ${icresRaw.toFixed(2)} → <strong>${icresInt}</strong></span>${escalaNote?`<span style="font-size:10px;color:#854f0b">${escalaNote}</span>`:''}</div>
+    </div>
+    <div class="prod-box">
+      <div class="prod-title">Productividad mensual ICRES (${ESCALA_FULL[escalaUsada]})</div>
+      <div class="prod-amount">${cuantia.toFixed(2)} €</div>
+      <div class="prod-detail">${icresInt===0?'ICRES = 0: sin retribución':cuantia===0?`ICRES ${icresInt} no activa esta escala`:`ICRES ${icresInt} → tabla OG 12/2014 Anexo II`}</div>
+    </div>
+    ${absHtml?`<div class="res-sep"></div><div style="font-size:11px;color:#666;margin-bottom:6px">Ausencias y permisos (mes actual)</div>${absHtml}`:''}
+    <div class="modal-btns" style="margin-top:14px"><button onclick="closeModal('modalResumenBg')">Cerrar</button></div>`;
+  document.getElementById('modalResumenBg').style.display='flex';
+}
+
+// ── Empleado ──
+document.getElementById('btnAddEmp').onclick=()=>{
+  editingEmpId=null;
+  document.getElementById('empModalTitle').textContent='Añadir empleado';
+  document.getElementById('empModalBtn').textContent='Añadir';
+  ['inp-name','inp-rol'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('inp-reg').value='G375';
+  document.getElementById('inp-escala').value='2';
+  document.getElementById('inp-vac').value='22';
+  document.getElementById('inp-ap').value='6';
+  document.getElementById('modalEmpBg').style.display='flex';
+};
+function editEmpModal(empId){
+  const emp=employees.find(e=>e.id===empId);if(!emp)return;
+  editingEmpId=empId;
+  document.getElementById('empModalTitle').textContent='Editar empleado';
+  document.getElementById('empModalBtn').textContent='Guardar';
+  document.getElementById('inp-name').value=emp.name;
+  document.getElementById('inp-rol').value=emp.rol;
+  document.getElementById('inp-reg').value=emp.reg||'G375';
+  document.getElementById('inp-escala').value=emp.escala||2;
+  document.getElementById('inp-vac').value=emp.vacDias||22;
+  document.getElementById('inp-ap').value=emp.apDias||6;
+  document.getElementById('modalEmpBg').style.display='flex';
+}
+function saveEmployee(){
+  const name=document.getElementById('inp-name').value.trim();
+  const rol=document.getElementById('inp-rol').value.trim();
+  const reg=document.getElementById('inp-reg').value;
+  const escala=+document.getElementById('inp-escala').value;
+  const vacDias=+document.getElementById('inp-vac').value||22;
+  const apDias=+document.getElementById('inp-ap').value||6;
+  if(!name)return;
+  if(editingEmpId){const emp=employees.find(e=>e.id===editingEmpId);if(emp){emp.name=name;emp.rol=rol;emp.reg=reg;emp.escala=escala;emp.vacDias=vacDias;emp.apDias=apDias;}}
+  else employees.push({id:nextId++,name,rol,reg,escala,vacDias,apDias});
+  closeModal('modalEmpBg');saveData();render();
+}
+function editCredit(empId,tipo){
+  const emp=employees.find(e=>e.id===empId);if(!emp)return;
+  const cur=tipo==='vac'?emp.vacDias:emp.apDias;
+  document.body.insertAdjacentHTML('beforeend',`<div class="modal-bg" id="modalCreditBg" style="display:flex" onclick="this.remove()">
+    <div class="modal" style="width:280px" onclick="event.stopPropagation()">
+      <h2>${tipo==='vac'?'Días de Vacaciones':'Días de Asuntos Propios'}</h2>
+      <label>Crédito anual (días)</label>
+      <input type="number" id="credit-inp" value="${cur}" min="1" max="100">
+      <div class="modal-btns">
+        <button onclick="document.getElementById('modalCreditBg').remove()">Cancelar</button>
+        <button class="primary" onclick="saveCredit(${empId},'${tipo}')">Guardar</button>
+      </div>
+    </div></div>`);
+}
+function saveCredit(empId,tipo){
+  const v=+document.getElementById('credit-inp').value;
+  const emp=employees.find(e=>e.id===empId);
+  if(emp){if(tipo==='vac')emp.vacDias=v;else emp.apDias=v;}
+  document.getElementById('modalCreditBg')?.remove();saveData();render();
+}
+
+// ── Cadencia ──
+document.getElementById('btnCadencia').onclick=openCadModal;
+const CHIP_COLORS={M:'t-M',T:'t-T',N:'t-N',S:'t-S',L:'t-L'};
+function openCadModal(){
+  document.getElementById('cad-emp').innerHTML=employees.map(e=>`<option value="${e.id}">${e.name}</option>`).join('');
+  document.getElementById('cad-seq').innerHTML=CADENCIAS.map(c=>`<option value="${c.id}">${c.label}</option>`).join('');
+  // Inicio por defecto: primer día del P1 (febrero) del año en curso
+  const{start:febStart}=getMonthRange(curYear,1);
+  document.getElementById('cad-start').value=dStr(febStart);
+  updateCadPreview();
+  document.getElementById('modalCadBg').style.display='flex';
+}
+function updateCadPreview(){
+  const cad=CADENCIAS.find(c=>c.id===document.getElementById('cad-seq').value);if(!cad)return;
+  let html=`<div style="margin-bottom:4px;font-size:10px;color:#666">${cad.seq.length} días/ciclo · ${cad.h}h/servicio:</div>`;
+  cad.seq.forEach(s=>{html+=`<span class="cad-chip ${CHIP_COLORS[s]||'t-OP'}">${s}</span>`;});
+  document.getElementById('cad-preview').innerHTML=html;
+}
+document.getElementById('cad-seq').onchange=updateCadPreview;
+function applyCadencia(){
+  const empId=+document.getElementById('cad-emp').value;
+  const cadId=document.getElementById('cad-seq').value;
+  const startVal=document.getElementById('cad-start').value;
+  if(!startVal)return;
+  const cad=CADENCIAS.find(c=>c.id===cadId);
+  const{end}=getMonthRange(curYear,curMonth);
+  const startD=new Date(startVal+'T00:00:00');
+  const days=getDays(startD,end);
+  let existCount=0;days.forEach(d=>{if(schedule[empId]?.[dStr(d)])existCount++;});
+  if(existCount>0){
+    document.getElementById('conf-msg').textContent=`Hay ${existCount} celda(s) ya rellenada(s). ¿Qué deseas hacer?`;
+    pendingCad={empId,cad,days};closeModal('modalCadBg');
+    document.getElementById('modalConfBg').style.display='flex';
+  }else{applySeq(empId,cad,days,true);closeModal('modalCadBg');render();}
+}
+function confirmCad(overwrite){
+  closeModal('modalConfBg');if(!pendingCad)return;
+  applySeq(pendingCad.empId,pendingCad.cad,pendingCad.days,overwrite);
+  pendingCad=null;saveData();render();
+}
+function applySeq(empId,cad,days,overwrite){
+  if(!schedule[empId])schedule[empId]={};
+  let idx=0;
+  days.forEach(d=>{
+    const ds=dStr(d);
+    if(!overwrite&&schedule[empId][ds]){idx++;return;}
+    schedule[empId][ds]=cad.seq[idx%cad.seq.length];
+    idx++;
+  });
+}
+
+// ── Festivos (máx 14) ──
+document.getElementById('btnFestivos').onclick=openFestivos;
+function getFestivoCount(year){return Object.keys(festivos).filter(k=>k.startsWith(year+'-')).length;}
+function openFestivos(){
+  const ysel=document.getElementById('fest-year');
+  if(!ysel.options.length){for(let y=2024;y<=2030;y++)ysel.add(new Option(y,y));}
+  ysel.value=curYear;renderFestList();document.getElementById('modalFestBg').style.display='flex';
+}
+function renderFestList(){
+  const y=+document.getElementById('fest-year').value;
+  const count=getFestivoCount(y),rem=MAX_FESTIVOS-count;
+  const lClass=rem>3?'ok':rem>0?'warn':'bad';
+  document.getElementById('fest-limit-bar').innerHTML=`<div class="fest-limit ${lClass}">Festivos ${y}: ${count}/${MAX_FESTIVOS} ${rem>0?'('+rem+' disponibles)':'— Límite alcanzado'}</div>`;
+  const entries=Object.entries(festivos).filter(([k])=>k.startsWith(y+'-')).sort((a,b)=>a[0].localeCompare(b[0]));
+  const DN=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  let html=entries.length?'':` <div style="font-size:12px;color:#666;padding:8px 0">No hay festivos para ${y}.</div>`;
+  entries.forEach(([ds,desc])=>{const d=new Date(ds+'T00:00:00');html+=`<div class="fest-item"><span style="color:#a32d2d;font-size:10px;min-width:95px">${ds} (${DN[d.getDay()]})</span><span>${desc}</span><button onclick="deleteFestivo('${ds}')">✕</button></div>`;});
+  document.getElementById('fest-list').innerHTML=html;
+}
+function addFestivo(){
+  const ds=document.getElementById('fest-date-inp').value;
+  const desc=document.getElementById('fest-desc-inp').value.trim()||'Festivo';
+  if(!ds)return;
+  const year=+ds.substring(0,4);
+  if(getFestivoCount(year)>=MAX_FESTIVOS){showToast(`⚠ Límite: máximo ${MAX_FESTIVOS} festivos por año.`,4000);return;}
+  festivos[ds]=desc;
+  document.getElementById('fest-date-inp').value='';document.getElementById('fest-desc-inp').value='';
+  renderFestList();saveData();render();
+}
+function deleteFestivo(ds){delete festivos[ds];renderFestList();saveData();render();}
+
+function closeModal(id){const el=document.getElementById(id);if(el)el.style.display='none';}
+
+function resetData(){
+  if(!confirm('¿Borrar todos los datos del cuadrante? Esta acción no se puede deshacer.'))return;
+  localStorage.removeItem(LS_KEY);
+  location.reload();
+}
+
+render();
+</script>
+</body>
+</html>
