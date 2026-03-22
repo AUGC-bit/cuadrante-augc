@@ -243,8 +243,8 @@ table.week-table tbody td.week-label-col{background:var(--color-background-secon
     <div class="cad-preview" id="cad-preview"></div>
     <label>Día de inicio</label><input type="date" id="cad-start">
     <div class="modal-btns">
-      <button onclick="closeModal('modalCadBg')">Cancelar</button>
-      <button class="primary" onclick="applyCadencia()">Aplicar</button>
+      <button id="btnCadCancel">Cancelar</button>
+      <button class="primary" id="btnCadAplicar">Aplicar</button>
     </div>
   </div>
 </div>
@@ -1067,6 +1067,11 @@ function saveCredit(empId,tipo){
 
 // ── Cadencia ──
 document.getElementById('btnCadencia').onclick=openCadModal;
+document.getElementById('btnCadCancel').onclick=()=>closeModal('modalCadBg');
+document.getElementById('btnCadAplicar').onclick=function(){
+  alert('Botón Aplicar pulsado');
+  applyCadencia();
+};
 const CHIP_COLORS={M:'t-M',T:'t-T',N:'t-N',S:'t-S',L:'t-L'};
 function openCadModal(){
   document.getElementById('cad-emp').innerHTML=employees.map(e=>`<option value="${e.id}">${e.name}</option>`).join('');
